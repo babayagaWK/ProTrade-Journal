@@ -2,13 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { PlusCircle, LayoutDashboard } from 'lucide-react';
 import { Dashboard } from './components/Dashboard';
 import { TradeForm } from './components/TradeForm';
+import { TradeDetails } from './components/TradeDetails';
 import { Trade } from './types';
 import { getTrades, saveTrade, deleteTrade } from './services/storageService';
 
 const App: React.FC = () => {
   const [trades, setTrades] = useState<Trade[]>([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  
+  // State for View/Edit Modals
+  const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
+  const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
 
   // Load trades on mount
   useEffect(() => {
@@ -19,15 +24,29 @@ const App: React.FC = () => {
 
   const handleSaveTrade = (trade: Trade) => {
     const updatedTrades = saveTrade(trade);
-    setTrades(updatedTrades);
+    setTrades([...updatedTrades]); // Ensure new reference
+    setEditingTrade(null); // Clear editing state if it was active
   };
 
   const handleDeleteTrade = (id: string) => {
-    if (window.confirm("Are you sure you want to delete this trade?")) {
-        const updatedTrades = deleteTrade(id);
-        setTrades(updatedTrades);
-    }
+    // Removed window.confirm to ensure immediate execution and avoid browser blocking
+    const updatedTrades = deleteTrade(id);
+    setTrades([...updatedTrades]); // Spread to force re-render
   };
+
+  const handleEditTrade = (trade: Trade) => {
+    setEditingTrade(trade);
+    setIsFormOpen(true);
+  };
+
+  const handleViewTrade = (trade: Trade) => {
+    setSelectedTrade(trade);
+  };
+
+  const closeForm = () => {
+      setIsFormOpen(false);
+      setEditingTrade(null);
+  }
 
   if (loading) {
       return <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white">Loading ProTrade...</div>;
@@ -51,7 +70,7 @@ const App: React.FC = () => {
                  {process.env.API_KEY ? "AI Enabled" : "AI Key Missing"}
               </div>
               <button 
-                onClick={() => setIsModalOpen(true)}
+                onClick={() => setIsFormOpen(true)}
                 className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-lg shadow-emerald-900/20"
               >
                 <PlusCircle size={18} />
@@ -64,15 +83,29 @@ const App: React.FC = () => {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Dashboard trades={trades} onDeleteTrade={handleDeleteTrade} />
+        <Dashboard 
+            trades={trades} 
+            onDeleteTrade={handleDeleteTrade} 
+            onEditTrade={handleEditTrade}
+            onViewTrade={handleViewTrade}
+        />
       </main>
 
-      {/* Modals */}
-      {isModalOpen && (
+      {/* Form Modal (Add/Edit) */}
+      {isFormOpen && (
         <TradeForm 
-          onClose={() => setIsModalOpen(false)} 
-          onSave={handleSaveTrade} 
+          onClose={closeForm} 
+          onSave={handleSaveTrade}
+          initialData={editingTrade}
         />
+      )}
+
+      {/* View Details Modal */}
+      {selectedTrade && (
+          <TradeDetails 
+            trade={selectedTrade} 
+            onClose={() => setSelectedTrade(null)} 
+          />
       )}
     </div>
   );

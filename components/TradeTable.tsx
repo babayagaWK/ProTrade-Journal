@@ -1,13 +1,15 @@
 import React from 'react';
 import { Trade } from '../types';
-import { Trash2, FileText, Image as ImageIcon } from 'lucide-react';
+import { Trash2, FileText, Image as ImageIcon, Pencil, Eye } from 'lucide-react';
 
 interface TradeTableProps {
   trades: Trade[];
   onDelete: (id: string) => void;
+  onEdit: (trade: Trade) => void;
+  onView: (trade: Trade) => void;
 }
 
-export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDelete }) => {
+export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDelete, onEdit, onView }) => {
   return (
     <div className="bg-slate-800 rounded-xl shadow-lg border border-slate-700 overflow-hidden">
        <div className="p-4 border-b border-slate-700 flex justify-between items-center">
@@ -36,7 +38,11 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDelete }) => {
                 </tr>
             ) : (
                 trades.map((trade) => (
-                <tr key={trade.id} className="hover:bg-slate-700/30 transition-colors">
+                <tr 
+                    key={trade.id} 
+                    onClick={() => onView(trade)}
+                    className="hover:bg-slate-700/30 transition-colors group cursor-pointer"
+                >
                     <td className="p-4 text-slate-300 text-sm">{trade.date}</td>
                     <td className="p-4 text-white font-bold text-sm">{trade.symbol}</td>
                     <td className="p-4">
@@ -51,21 +57,65 @@ export const TradeTable: React.FC<TradeTableProps> = ({ trades, onDelete }) => {
                     <td className={`p-4 text-right font-bold text-sm ${trade.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                     {trade.pnl >= 0 ? '+' : ''}{trade.pnl.toFixed(2)}
                     </td>
-                    <td className="p-4">
-                        <div className="flex justify-center gap-2">
-                            {trade.notes && <FileText className="w-4 h-4 text-indigo-400" title={trade.notes} />}
-                            {trade.imageUrl && <ImageIcon className="w-4 h-4 text-blue-400" title="Has Screenshot" />}
-                            {trade.aiAnalysis && <span className="text-[10px] bg-indigo-600 text-white px-1 rounded cursor-help" title={trade.aiAnalysis}>AI</span>}
+                    {/* Data Icons Cell: Added onClick stopPropagation to prevent row view */}
+                    <td className="p-4" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex justify-center gap-1">
+                            <button
+                                type="button"
+                                onClick={() => onView(trade)}
+                                className={`p-1.5 rounded hover:bg-slate-700 transition-colors ${trade.notes ? 'text-indigo-400' : 'text-slate-600'}`}
+                                title={trade.notes ? "View Notes" : "No Notes"}
+                            >
+                                <FileText className="w-4 h-4" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onView(trade)}
+                                className={`p-1.5 rounded hover:bg-slate-700 transition-colors ${trade.imageUrl ? 'text-blue-400' : 'text-slate-600'}`}
+                                title={trade.imageUrl ? "View Image" : "No Image"}
+                            >
+                                <ImageIcon className="w-4 h-4" />
+                            </button>
+                             {trade.aiAnalysis && (
+                                <button 
+                                    type="button"
+                                    onClick={() => onView(trade)}
+                                    className="p-1.5 rounded hover:bg-slate-700 transition-colors text-white"
+                                    title="View AI Analysis"
+                                >
+                                    <span className="text-[10px] bg-indigo-600 px-1 rounded">AI</span>
+                                </button>
+                            )}
                         </div>
                     </td>
-                    <td className="p-4 text-center">
-                    <button 
-                        onClick={() => onDelete(trade.id)}
-                        className="text-slate-500 hover:text-rose-400 transition-colors"
-                        title="Delete Trade"
-                    >
-                        <Trash2 className="w-4 h-4" />
-                    </button>
+                    {/* Actions Cell: Added onClick stopPropagation and high Z-index to ensure buttons work */}
+                    <td className="p-4 text-center cursor-default" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-center gap-2 relative z-20">
+                         <button 
+                            type="button"
+                            onClick={() => onView(trade)}
+                            className="text-slate-400 hover:text-white hover:bg-slate-600 p-2 rounded-lg transition-all"
+                            title="View Details"
+                        >
+                            <Eye className="w-4 h-4" />
+                        </button>
+                        <button 
+                            type="button"
+                            onClick={() => onEdit(trade)}
+                            className="text-slate-400 hover:text-blue-400 hover:bg-slate-600 p-2 rounded-lg transition-all"
+                            title="Edit Trade"
+                        >
+                            <Pencil className="w-4 h-4" />
+                        </button>
+                        <button 
+                            type="button"
+                            onClick={() => onDelete(trade.id)}
+                            className="text-slate-400 hover:text-rose-400 hover:bg-slate-600 p-2 rounded-lg transition-all"
+                            title="Delete Trade"
+                        >
+                            <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                 </tr>
                 ))

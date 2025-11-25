@@ -96,14 +96,27 @@ export const getTrades = (): Trade[] => {
 
 export const saveTrade = (trade: Trade): Trade[] => {
   const currentTrades = getTrades();
-  const updatedTrades = [...currentTrades, trade];
+  // Ensure we compare IDs as strings to be safe
+  const index = currentTrades.findIndex(t => String(t.id) === String(trade.id));
+  
+  let updatedTrades;
+  if (index >= 0) {
+    // Update existing trade
+    updatedTrades = [...currentTrades];
+    updatedTrades[index] = trade;
+  } else {
+    // Add new trade
+    updatedTrades = [...currentTrades, trade];
+  }
+  
   localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedTrades));
   return updatedTrades;
 };
 
 export const deleteTrade = (id: string): Trade[] => {
   const currentTrades = getTrades();
-  const updatedTrades = currentTrades.filter(t => t.id !== id);
+  // Ensure we compare IDs as strings to be safe
+  const updatedTrades = currentTrades.filter(t => String(t.id) !== String(id));
   localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedTrades));
   return updatedTrades;
 };

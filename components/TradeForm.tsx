@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Upload, Wand2, Loader2 } from 'lucide-react';
 import { Trade } from '../types';
 import { analyzeTradeWithGemini } from '../services/geminiService';
@@ -6,9 +6,18 @@ import { analyzeTradeWithGemini } from '../services/geminiService';
 interface TradeFormProps {
   onClose: () => void;
   onSave: (trade: Trade) => void;
+  initialData?: Trade | null; // Optional prop for editing
 }
 
-export const TradeForm: React.FC<TradeFormProps> = ({ onClose, onSave }) => {
+// Helper to ensure ID generation works in all environments
+const generateId = () => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+};
+
+export const TradeForm: React.FC<TradeFormProps> = ({ onClose, onSave, initialData }) => {
   const [formData, setFormData] = useState<Partial<Trade>>({
     date: new Date().toISOString().split('T')[0],
     symbol: '',
@@ -23,6 +32,16 @@ export const TradeForm: React.FC<TradeFormProps> = ({ onClose, onSave }) => {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [aiFeedback, setAiFeedback] = useState<string>('');
+
+  useEffect(() => {
+    if (initialData) {
+      setFormData(initialData);
+      setAiFeedback(initialData.aiAnalysis || '');
+      if (initialData.imageUrl) {
+        setImagePreview(initialData.imageUrl);
+      }
+    }
+  }, [initialData]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
@@ -47,7 +66,7 @@ export const TradeForm: React.FC<TradeFormProps> = ({ onClose, onSave }) => {
 
   const calculatePnL = () => {
     const { entryPrice, exitPrice, quantity, type, fees } = formData;
-    if (!entryPrice || !exitPrice || !quantity) return 0;
+    if (entryPrice === undefined || exitPrice === undefined || quantity === undefined) return 0;
     
     let grossPnL = 0;
     if (type === 'LONG') {
@@ -71,13 +90,15 @@ export const TradeForm: React.FC<TradeFormProps> = ({ onClose, onSave }) => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const pnl = calculatePnL();
-    const newTrade: Trade = {
-      id: crypto.randomUUID(),
+    
+    const tradeData: Trade = {
+      // If editing, keep existing ID, otherwise generate new
+      id: initialData?.id || generateId(),
       ...formData as Trade,
       pnl,
       aiAnalysis: aiFeedback
     };
-    onSave(newTrade);
+    onSave(tradeData);
     onClose();
   };
 
@@ -85,9 +106,9 @@ export const TradeForm: React.FC<TradeFormProps> = ({ onClose, onSave }) => {
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-slate-800 rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-slate-700">
+      <div className="bg-slate-800 rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-slate-700 animate-in fade-in zoom-in duration-200">
         <div className="flex justify-between items-center p-6 border-b border-slate-700">
-          <h2 className="text-xl font-bold text-white">Log New Trade</h2>
+          <h2 className="text-xl font-bold text-white">{initialData ? 'Edit Trade' : 'Log New Trade'}</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-white">
             <X size={24} />
           </button>
@@ -199,7 +220,7 @@ export const TradeForm: React.FC<TradeFormProps> = ({ onClose, onSave }) => {
           <div className="pt-4 flex gap-3 justify-end">
             <button type="button" onClick={onClose} className="px-5 py-2.5 text-slate-300 hover:text-white font-medium">Cancel</button>
             <button type="submit" className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium shadow-lg shadow-emerald-900/20 transition-all">
-              Save Trade
+              {initialData ? 'Update Trade' : 'Save Trade'}
             </button>
           </div>
         </form>

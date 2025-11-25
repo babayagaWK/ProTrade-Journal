@@ -12,9 +12,11 @@ import { TradeTable } from './TradeTable';
 interface DashboardProps {
   trades: Trade[];
   onDeleteTrade: (id: string) => void;
+  onEditTrade: (trade: Trade) => void;
+  onViewTrade: (trade: Trade) => void;
 }
 
-export const Dashboard: React.FC<DashboardProps> = ({ trades, onDeleteTrade }) => {
+export const Dashboard: React.FC<DashboardProps> = ({ trades, onDeleteTrade, onEditTrade, onViewTrade }) => {
   const [view, setView] = React.useState<'dashboard' | 'journal' | 'calendar'>('dashboard');
 
   const stats: DashboardStats = useMemo(() => {
@@ -192,11 +194,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ trades, onDeleteTrade }) =
       )}
 
       {view === 'calendar' && (
-        <CalendarView trades={trades} />
+        <CalendarView trades={trades} onViewTrade={onViewTrade} />
       )}
 
       {view === 'journal' && (
-         <TradeTable trades={trades} onDelete={onDeleteTrade} />
+         <TradeTable 
+            trades={trades} 
+            onDelete={onDeleteTrade} 
+            onEdit={onEditTrade}
+            onView={onViewTrade}
+         />
       )}
     </div>
   );
